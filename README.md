@@ -1,26 +1,21 @@
-# knute
+# Knute
 
-A terminal-based personal knowledge base with event sourcing.
+**TODO: Add description**
 
-Knute (Norwegian for "knot") is a linked node system supporting notes, tasks, blog posts, projects, and comments - all linkable via `[[wiki-style]]` references.
+## Installation
 
-## Features
+If [available in Hex](https://hex.pm/docs/publish), the package can be installed
+by adding `knute` to your list of dependencies in `mix.exs`:
 
-- Event-sourced architecture with RocksDB
-- Unified Node model with multiple types (Note, Task, BlogPost, Project, Comment)
-- Wiki-style `[[uuid]]` linking between nodes
-- Terminal dashboard (TUI) for browsing and managing nodes
-- HTTP API with OpenAPI/Swagger documentation
-- Unix socket for dashboard communication
-
-## Running
-
-```bash
-# Start the server
-cargo run
-
-# In another terminal, start the dashboard
-cargo run --bin dashboard
+```elixir
+def deps do
+  [
+    {:knute, "~> 0.1.0"}
+  ]
+end
 ```
 
-The HTTP API will be available at `http://localhost:5000` with Swagger UI at `/docs`.
+Documentation can be generated with [ExDoc](https://github.com/elixir-lang/ex_doc)
+and published on [HexDocs](https://hexdocs.pm). Once published, the docs can
+be found at <https://hexdocs.pm/knute>.
+

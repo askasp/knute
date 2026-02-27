@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Install Erlang & Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.17'
+
+      - name: Install dependencies
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get
+
+      - name: Patch ex_termbox waf for Python 3.12+
+        run: |
+          WAF_DIR=$(find deps/ex_termbox -type d -name "waflib" | head -1)
+          if [ -n "$WAF_DIR" ]; then
+            sed -i 's/import os,re,imp,sys/import os,re,sys,types/' "$WAF_DIR/Context.py"
+            sed -i "s/module=imp.new_module/module=types.ModuleType/" "$WAF_DIR/Context.py"
+            sed -i "/def readf/a\\\\tm=m.replace('U','')" "$WAF_DIR/Utils.py"
+          fi
+
+      - name: Build Linux binary
+        run: BURRITO_TARGET=linux_amd64 MIX_ENV=prod mix release
+        env:
+          MIX_ENV: prod
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: knute_linux_amd64
+          path: burrito_out/knute_linux_amd64
+
+  build-macos:
+    runs-on: macos-14  # Apple Silicon runner
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig
+        uses: goto-bus-stop/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Install Erlang & Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.17'
+
+      - name: Install dependencies
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+          mix deps.get
+
+      - name: Build macOS ARM binary
+        run: BURRITO_TARGET=macos_arm64 MIX_ENV=prod mix release
+        env:
+          MIX_ENV: prod
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: knute_macos_arm64
+          path: burrito_out/knute_macos_arm64
+
+  release:
+    needs: [build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4
+        with:
+          name: knute_linux_amd64
+          path: dist/
+
+      - name: Download macOS binary
+        uses: actions/download-artifact@v4
+        with:
+          name: knute_macos_arm64
+          path: dist/
+
+      - name: Make binaries executable
+        run: chmod +x dist/*
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/knute_linux_amd64
+            dist/knute_macos_arm64
+          generate_release_notes: true
